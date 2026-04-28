@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>epidemic model demo</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    background: #f5f5f5;
+    color: #333;
+}
+
+/* top bar */
+#topbar {
+    background: #2c3e50;
+    color: white;
+    padding: 12px 20px;
+    font-size: 15px;
+}
+
+#topbar small {
+    color: #aaa;
+    font-size: 12px;
+    margin-left: 12px;
+}
+
+/* tabs */
+#tabs {
+    background: white;
+    border-bottom: 2px solid #ddd;
+    padding: 0 16px;
+    display: flex;
+}
+
+.tab {
+    padding: 10px 20px;
+    cursor: pointer;
+    color: #666;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    font-size: 13px;
+}
+
+.tab:hover { color: #333; }
+.tab.active { color: #2c3e50; border-bottom-color: #2c3e50; font-weight: bold; }
+
+/* layout */
+.page { display: none; }
+.page.active { display: flex; gap: 16px; padding: 16px; }
+
+/* sidebar */
+.sidebar {
+    width: 250px;
+    flex-shrink: 0;
+}
+
+.box {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 14px;
+    margin-bottom: 12px;
+}
+
+.box h3 {
+    margin: 0 0 10px 0;
+    font-size: 13px;
+    color: #555;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 6px;
+}
+
+.param { margin-bottom: 10px; }
+
+.param label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #555;
+    margin-bottom: 3px;
+}
+
+.param label b { color: #2c3e50; }
+
+.param p {
+    font-size: 11px;
+    color: #999;
+    margin: 0 0 4px 0;
+}
+
+input[type=range] {
+    width: 100%;
+    cursor: pointer;
+}
+
+select {
+    width: 100%;
+    padding: 5px;
+    font-size: 12px;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+}
+
+.presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-bottom: 10px;
+}
+
+.pbtn {
+    font-size: 11px;
+    padding: 5px 4px;
+    background: #f8f8f8;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.3;
+}
+
+.pbtn:hover { background: #e8f0fe; border-color: #2c3e50; }
+
+.model-btns {
+    display: flex;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.mbtn {
+    flex: 1;
+    padding: 6px;
+    text-align: center;
+    font-size: 12px;
+    cursor: pointer;
+    background: white;
+    border: none;
+    color: #666;
+}
+
+.mbtn.active { background: #2c3e50; color: white; }
+
+button.run {
+    width: 100%;
+    padding: 9px;
+    background: #2c3e50;
+    color: white;
+    border: none;
+    border-radius: 3px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+button.run:hover { background: #34495e; }
+button.run:disabled { background: #aaa; cursor: wait; }
+
+/* main content */
+.main { flex: 1; min-width: 0; }
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.stat {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 12px;
+    text-align: center;
+}
+
+.stat .num {
+    font-size: 24px;
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+.stat .lbl {
+    font-size: 11px;
+    color: #999;
+    margin-top: 3px;
+}
+
+.chart-box {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 14px;
+    margin-bottom: 12px;
+}
+
+.chart-box h4 {
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    color: #888;
+    font-weight: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* steps / explanation */
+.steps {
+    background: #fffdf5;
+    border: 1px solid #e8e0c0;
+    border-left: 4px solid #e67e22;
+    border-radius: 4px;
+    padding: 14px;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.steps h4 {
+    margin: 0 0 8px 0;
+    font-size: 11px;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.step {
+    padding: 4px 0;
+    border-bottom: 1px solid #f0e8d0;
+    color: #555;
+}
+
+.step:last-child { border-bottom: none; }
+
+/* data source label */
+.src {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 3px;
+    margin-bottom: 8px;
+    display: inline-block;
+}
+
+.src.real { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+.src.fake { background: #fff8e1; color: #f57f17; border: 1px solid #ffecb3; }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+
+.arch {
+    background: #f8f8f8;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 12px;
+    font-family: monospace;
+    font-size: 11px;
+    color: #666;
+    line-height: 2.0;
+}
+
+/* compare page */
+#page-compare {
+    display: none;
+    flex-direction: column;
+    padding: 16px;
+}
+
+#page-compare.active { display: flex; }
+
+.note {
+    background: #e8f4fd;
+    border: 1px solid #bee3f8;
+    border-left: 4px solid #3498db;
+    border-radius: 4px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 14px;
+    color: #555;
+}
+
+.seir-only { display: none; }
+
+.spinner {
+    display: none;
+    font-size: 11px;
+    color: #999;
+    padding: 6px 0;
+}
+.spinner.on { display: block; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  epidemic modelling demo
+  <small>SIR/SEIR + LSTM — teaching tool</small>
+</div>
+
+<div id="tabs">
+  <div class="tab active" onclick="goTab('sir', this)">SIR / SEIR</div>
+  <div class="tab"        onclick="goTab('lstm', this)">LSTM Forecast</div>
+  <div class="tab"        onclick="goTab('compare', this)">Compare</div>
+</div>
+
+
+<!-- ── TAB 1: SIR/SEIR ── -->
+<div id="page-sir" class="page active">
+
+  <div class="sidebar">
+    <div class="box">
+      <h3>Model type</h3>
+      <div class="model-btns">
+        <button class="mbtn active" onclick="setMod('SIR')">SIR</button>
+        <button class="mbtn"        onclick="setMod('SEIR')">SEIR</button>
+      </div>
+      <h3>Presets</h3>
+      <div class="presets" id="presetGrid">loading...</div>
+    </div>
+
+    <div class="box">
+      <h3>Population</h3>
+      <div class="param">
+        <label>Population N <b id="Nv">1,000,000</b></label>
+        <input type="range" id="N" min="10000" max="5000000" step="10000" value="1000000" oninput="disp('Nv',this.value,fN)">
+      </div>
+      <div class="param">
+        <label>Initial infected I₀ <b id="I0v">100</b></label>
+        <input type="range" id="I0" min="1" max="5000" value="100" oninput="disp('I0v',this.value,fI)">
+      </div>
+      <div class="param seir-only" id="E0row">
+        <label>Initial exposed E₀ <b id="E0v">200</b></label>
+        <input type="range" id="E0" min="0" max="5000" value="200" oninput="disp('E0v',this.value,fI)">
+      </div>
+    </div>
+
+    <div class="box">
+      <h3>Parameters</h3>
+      <div class="param">
+        <label>β — transmission rate <b id="bv">0.30</b></label>
+        <p>contacts/day × prob. of infection</p>
+        <input type="range" id="beta" min="0.01" max="2.0" step="0.01" value="0.30" oninput="disp('bv',this.value,f2)">
+      </div>
+      <div class="param">
+        <label>γ — recovery rate <b id="gv">0.05</b></label>
+        <p>1/γ = mean days infectious</p>
+        <input type="range" id="gamma" min="0.01" max="0.5" step="0.01" value="0.05" oninput="disp('gv',this.value,f2)">
+      </div>
+      <div class="param seir-only" id="sigrow">
+        <label>σ — incubation rate <b id="sgv">0.15</b></label>
+        <p>1/σ = mean incubation days</p>
+        <input type="range" id="sigma" min="0.01" max="0.5" step="0.01" value="0.15" oninput="disp('sgv',this.value,f2)">
+      </div>
+      <div class="param">
+        <label>Days <b id="dv">300</b></label>
+        <input type="range" id="days" min="30" max="730" step="10" value="300" oninput="disp('dv',this.value,fI)">
+      </div>
+    </div>
+
+    <button class="run" id="sirBtn" onclick="runSIR()">Run simulation</button>
+  </div>
+
+  <div class="main">
+    <div class="stats">
+      <div class="stat"><div class="num" id="sR0">—</div><div class="lbl">R₀ (= β/γ)</div></div>
+      <div class="stat"><div class="num" id="sPk">—</div><div class="lbl">peak infected</div></div>
+      <div class="stat"><div class="num" id="sPd">—</div><div class="lbl">peak day</div></div>
+      <div class="stat"><div class="num" id="sHi">—</div><div class="lbl">herd immunity threshold</div></div>
+    </div>
+
+    <div class="chart-box">
+      <h4>compartment curves</h4>
+      <div id="sirChart" style="height:340px"></div>
+    </div>
+
+    <div class="steps">
+      <h4>what happened — step by step</h4>
+      <div id="sirExp"><span style="color:#bbb">run the simulation to see explanation</span></div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ── TAB 2: LSTM ── -->
+<div id="page-lstm" class="page">
+
+  <div class="sidebar">
+    <div class="box">
+      <h3>Data</h3>
+      <p style="font-size:11px;color:#999;margin:0 0 6px">
+        Tries to load real data from Our World in Data (CC BY 4.0).
+        Falls back to synthetic if offline.
+      </p>
+      <label style="font-size:12px;color:#555;display:block;margin-bottom:4px">Country</label>
+      <select id="country"></select>
+    </div>
+
+    <div class="box">
+      <h3>LSTM settings</h3>
+      <div class="param">
+        <label>Input window (days) <b id="wv">14</b></label>
+        <p>how many past days the model sees</p>
+        <input type="range" id="win" min="7" max="30" value="14" oninput="disp('wv',this.value,fI)">
+      </div>
+      <div class="param">
+        <label>Hidden units <b id="hv">64</b></label>
+        <input type="range" id="hid" min="16" max="128" step="16" value="64" oninput="disp('hv',this.value,fI)">
+      </div>
+      <div class="param">
+        <label>Layers <b id="lv">2</b></label>
+        <input type="range" id="lay" min="1" max="3" value="2" oninput="disp('lv',this.value,fI)">
+      </div>
+      <div class="param">
+        <label>Epochs <b id="ev">80</b></label>
+        <input type="range" id="ep" min="20" max="200" step="10" value="80" oninput="disp('ev',this.value,fI)">
+      </div>
+      <div class="param">
+        <label>Forecast horizon (days) <b id="fhv">30</b></label>
+        <input type="range" id="fh" min="7" max="60" value="30" oninput="disp('fhv',this.value,fI)">
+      </div>
+    </div>
+
+    <button class="run" id="lstmBtn" onclick="runLSTM()">Train + forecast</button>
+    <div class="spinner" id="spin">training... (~20 sec on cpu)</div>
+  </div>
+
+  <div class="main">
+    <div id="srcBadge"></div>
+
+    <div class="chart-box">
+      <h4>daily new cases — train / test / forecast</h4>
+      <div id="lstmChart" style="height:300px"></div>
+    </div>
+
+    <div class="two">
+      <div class="chart-box" style="margin-bottom:0">
+        <h4>training loss (mse)</h4>
+        <div id="lossChart" style="height:180px"></div>
+      </div>
+      <div class="arch">
+        input: [cases(t-W) ... cases(t-1)]<br>
+        &nbsp; ↓ scaled to [0,1]<br>
+        LSTM layer 1 → hidden state<br>
+        &nbsp; ↓ dropout 0.2<br>
+        LSTM layer 2 → hidden state<br>
+        &nbsp; ↓ last timestep only<br>
+        Linear(hidden → 1)<br>
+        &nbsp; ↓ inverse scale<br>
+        output: predicted cases(t)
+      </div>
+    </div>
+
+    <div class="steps" style="margin-top:12px">
+      <h4>what happened — step by step</h4>
+      <div id="lstmExp"><span style="color:#bbb">train the model to see explanation</span></div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ── TAB 3: COMPARE ── -->
+<div id="page-compare" class="page">
+  <div class="note">
+    Both models run on the same epidemic data.
+    <b>SIR/SEIR</b> uses biology — fixed β and γ to simulate transmission.
+    <b>LSTM</b> just looks at the time series — no biology assumed.
+    Where they diverge usually means something real happened: lockdown, vaccine rollout, new variant.
+    Neither is better — they answer different questions.
+  </div>
+
+  <div class="chart-box">
+    <h4>SIR/SEIR infected (scaled) vs LSTM predictions</h4>
+    <div id="cmpChart" style="height:380px"></div>
+  </div>
+
+  <div class="steps">
+    <h4>when to use which</h4>
+    <div class="step"><b>SIR/SEIR:</b> you want to understand the biology — R₀, herd immunity, effect of reducing contacts. parameters are interpretable.</div>
+    <div class="step"><b>LSTM:</b> you have real case data and want a short-term forecast. no biological assumptions needed. treats it as a pure time series problem.</div>
+    <div class="step"><b>SIR/SEIR limitation:</b> β is constant. real epidemics change — lockdowns, behaviour change, new variants all shift transmission rate over time.</div>
+    <div class="step"><b>LSTM limitation:</b> black box. can't extrapolate to truly new situations. forecast error compounds with each step. you can't read R₀ from it.</div>
+    <div class="step"><b>active research:</b> hybrid models — use LSTM to estimate a time-varying β(t), feed that into the SEIR ODE. combines interpretability with data-driven flexibility.</div>
+  </div>
+</div>
+
+
+<script>
+const fN = v => parseInt(v).toLocaleString();
+const fI = v => parseInt(v).toLocaleString();
+const f2 = v => parseFloat(v).toFixed(2);
+const fB = n => n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':Math.round(n)+'';
+
+function disp(id, v, fn) { document.getElementById(id).textContent = fn(v); }
+
+function goTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('page-'+name).classList.add('active');
+  if (name === 'compare') buildCompare();
+}
+
+// simple plotly layout — light theme
+function layout(extra) {
+  return Object.assign({
+    paper_bgcolor: 'transparent',
+    plot_bgcolor:  'transparent',
+    font: { family: 'Arial, sans-serif', color: '#444', size: 11 },
+    xaxis: { gridcolor: '#eee', linecolor: '#ddd' },
+    yaxis: { gridcolor: '#eee', linecolor: '#ddd', tickformat: ',.0f' },
+    legend: { bgcolor: 'rgba(255,255,255,0.9)', bordercolor: '#ddd', borderwidth: 1 },
+    margin: { t: 10, r: 16, b: 50, l: 70 },
+    hovermode: 'x unified',
+  }, extra || {});
+}
+
+// ── SIR ──
+let sirMod = 'SIR';
+let lastSIR = null;
+
+function setMod(m) {
+  sirMod = m;
+  document.querySelectorAll('.mbtn').forEach((b,i) =>
+    b.classList.toggle('active', (i===0&&m==='SIR')||(i===1&&m==='SEIR')));
+  document.querySelectorAll('.seir-only').forEach(el =>
+    el.style.display = m==='SEIR' ? 'block' : 'none');
+}
+
+async function loadPresets() {
+  const r = await fetch('/api/presets');
+  const d = await r.json();
+  const g = document.getElementById('presetGrid');
+  g.innerHTML = '';
+  for (const [k, v] of Object.entries(d)) {
+    const b = document.createElement('button');
+    b.className = 'pbtn';
+    b.textContent = k;
+    b.onclick = () => applyPreset(v);
+    g.appendChild(b);
+  }
+}
+
+function applyPreset(p) {
+  const s = (id, v, dv, fn) => {
+    document.getElementById(id).value = v;
+    document.getElementById(dv).textContent = fn(v);
+  };
+  s('beta',  p.beta,  'bv',  f2);
+  s('gamma', p.gamma, 'gv',  f2);
+  s('sigma', p.sigma, 'sgv', f2);
+  s('I0',    p.I0,    'I0v', fI);
+  s('E0',    p.E0,    'E0v', fI);
+  s('days',  p.days,  'dv',  fI);
+  runSIR();
+}
+
+async function runSIR() {
+  const btn = document.getElementById('sirBtn');
+  btn.disabled = true; btn.textContent = 'Running...';
+
+  const res = await fetch('/api/sir', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model:      sirMod,
+      population: document.getElementById('N').value,
+      I0:         document.getElementById('I0').value,
+      E0:         document.getElementById('E0').value,
+      beta:       document.getElementById('beta').value,
+      gamma:      document.getElementById('gamma').value,
+      sigma:      document.getElementById('sigma').value,
+      days:       document.getElementById('days').value,
+    })
+  });
+  const d = await res.json();
+  lastSIR = d;
+
+  document.getElementById('sR0').textContent = d.R0;
+  document.getElementById('sPk').textContent = fB(d.peak_infected);
+  document.getElementById('sPd').textContent = d.peak_day;
+  document.getElementById('sHi').textContent = d.herd_immunity_threshold + '%';
+
+  const traces = [
+    { x: d.days, y: d.S, name: 'Susceptible', line: { color: '#27ae60', width: 2 } },
+  ];
+  if (d.model === 'SEIR' && d.E.some(v => v > 0))
+    traces.push({ x: d.days, y: d.E, name: 'Exposed', line: { color: '#e67e22', width: 2 } });
+  traces.push(
+    { x: d.days, y: d.I, name: 'Infected',   line: { color: '#e74c3c', width: 2.5 } },
+    { x: d.days, y: d.R, name: 'Recovered',  line: { color: '#2980b9', width: 2   } },
+  );
+
+  Plotly.newPlot('sirChart', traces, layout({
+    xaxis: { gridcolor: '#eee', linecolor: '#ddd', title: 'Days' },
+    annotations: [{
+      x: d.peak_day, y: d.peak_infected,
+      text: 'peak day ' + d.peak_day,
+      showarrow: true, arrowhead: 2, arrowcolor: '#e74c3c',
+      font: { size: 9, color: '#e74c3c' },
+      bgcolor: 'white', bordercolor: '#e74c3c', borderwidth: 1,
+      ax: 40, ay: -25
+    }]
+  }), { responsive: true, displayModeBar: false });
+
+  document.getElementById('sirExp').innerHTML =
+    d.steps.map(s => `<div class="step">${s}</div>`).join('');
+
+  btn.disabled = false; btn.textContent = 'Run simulation';
+}
+
+// ── LSTM ──
+let lastLSTM = null;
+
+async function loadCountries() {
+  const r = await fetch('/api/countries');
+  const cs = await r.json();
+  const sel = document.getElementById('country');
+  sel.innerHTML = cs.map(c => `<option>${c}</option>`).join('');
+}
+
+async function runLSTM() {
+  const btn  = document.getElementById('lstmBtn');
+  const spin = document.getElementById('spin');
+  btn.disabled = true; btn.textContent = 'Training...';
+  spin.classList.add('on');
+
+  const res = await fetch('/api/lstm', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      country: document.getElementById('country').value,
+      window:  document.getElementById('win').value,
+      hidden:  document.getElementById('hid').value,
+      layers:  document.getElementById('lay').value,
+      epochs:  document.getElementById('ep').value,
+      horizon: document.getElementById('fh').value,
+    })
+  });
+  const d = await res.json();
+  lastLSTM = d;
+
+  document.getElementById('srcBadge').innerHTML = d.is_real
+    ? `<span class="src real">● live data — Our World in Data, ${d.country} (CC BY 4.0)</span>`
+    : `<span class="src fake">● offline — using synthetic fallback data (${d.country})</span>`;
+
+  Plotly.newPlot('lstmChart', [
+    { x: d.train_labels, y: d.train_actual, name: 'train (actual)', line: { color: '#2980b9', width: 1.5 }, opacity: 0.7 },
+    { x: d.test_labels,  y: d.test_actual,  name: 'test (actual)',  line: { color: '#27ae60', width: 2   } },
+    { x: d.test_labels,  y: d.test_preds,   name: 'test (LSTM)',    line: { color: '#8e44ad', width: 2, dash: 'dot' } },
+    { x: d.forecast_labels, y: d.forecast,  name: 'forecast',       line: { color: '#e74c3c', width: 2, dash: 'dash' } },
+  ], layout({
+    xaxis: { gridcolor: '#eee', linecolor: '#ddd', title: 'Date', tickangle: -45, nticks: 10 },
+    shapes: [{ type: 'line', x0: d.split - 0.5, x1: d.split - 0.5, y0: 0, y1: 1, yref: 'paper',
+               line: { color: '#ccc', width: 1, dash: 'dot' } }],
+    annotations: [{ x: d.split, y: 0.97, yref: 'paper', text: 'train/test split',
+                    showarrow: false, font: { size: 9, color: '#aaa' }, xanchor: 'left' }]
+  }), { responsive: true, displayModeBar: false });
+
+  Plotly.newPlot('lossChart', [{
+    x: d.loss_history.map(l => l.epoch),
+    y: d.loss_history.map(l => l.loss),
+    mode: 'lines+markers',
+    line: { color: '#8e44ad', width: 2 },
+    marker: { size: 4 }
+  }], {
+    paper_bgcolor: 'transparent', plot_bgcolor: 'transparent',
+    font: { family: 'Arial', color: '#444', size: 10 },
+    xaxis: { gridcolor: '#eee', title: 'Epoch' },
+    yaxis: { gridcolor: '#eee', title: 'MSE'   },
+    margin: { t: 5, r: 10, b: 40, l: 55 },
+    showlegend: false
+  }, { responsive: true, displayModeBar: false });
+
+  document.getElementById('lstmExp').innerHTML =
+    d.steps.map(s => `<div class="step">${s}</div>`).join('');
+
+  spin.classList.remove('on');
+  btn.disabled = false; btn.textContent = 'Train + forecast';
+}
+
+// ── Compare ──
+function buildCompare() {
+  if (!lastSIR || !lastLSTM) {
+    document.getElementById('cmpChart').innerHTML =
+      '<div style="padding:60px;text-align:center;color:#aaa;font-size:13px">run SIR tab and LSTM tab first, then come back here</div>';
+    return;
+  }
+
+  const sirMax  = Math.max(...lastSIR.I);
+  const realMax = Math.max(...lastLSTM.train_actual, ...lastLSTM.test_actual);
+  const sc = realMax / sirMax;
+  const total = lastLSTM.train_actual.length + lastLSTM.test_actual.length;
+
+  Plotly.newPlot('cmpChart', [
+    { x: lastSIR.days,
+      y: lastSIR.I.map(v => v * sc),
+      name: lastSIR.model + ' infected (scaled)',
+      line: { color: '#e74c3c', width: 2 } },
+    { x: [...Array(lastLSTM.train_labels.length).keys()],
+      y: lastLSTM.train_actual,
+      name: 'actual (train)',
+      line: { color: '#2980b9', width: 1.5 }, opacity: 0.6 },
+    { x: [...Array(lastLSTM.test_labels.length).keys()].map(i => i + lastLSTM.split),
+      y: lastLSTM.test_preds,
+      name: 'LSTM predictions',
+      line: { color: '#8e44ad', width: 2, dash: 'dot' } },
+    { x: [...Array(lastLSTM.forecast.length).keys()].map(i => i + total),
+      y: lastLSTM.forecast,
+      name: 'LSTM forecast',
+      line: { color: '#e74c3c', width: 1.5, dash: 'dash' }, opacity: 0.8 },
+  ], layout({
+    xaxis: { gridcolor: '#eee', linecolor: '#ddd', title: 'Days' }
+  }), { responsive: true, displayModeBar: false });
+}
+
+// init
+loadPresets();
+loadCountries();
+setMod('SIR');
+setTimeout(runSIR, 300);
+</script>
+</body>
+</html>
