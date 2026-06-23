@@ -1,6 +1,6 @@
-# epi-model-demo
+# Epi-model-demo
 
-A small teaching tool I built to demonstrate the difference between mechanistic (SIR/SEIR) and data-driven (LSTM) approaches to epidemic modelling. Originally a Jupyter notebook that I cleaned up into a Flask app so I could show it in class without fighting with kernel restarts.
+A small teaching tool I built to demonstrate the difference between mechanistic (SIR/SEIR) and data-driven (LSTM) approaches to epidemic modelling. Originally a Jupyter notebook that I cleaned up into a Flask app so I could show it in class.
 
 ## what it does
 
